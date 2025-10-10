@@ -27,18 +27,22 @@ def list_groups():
     for i, group in enumerate(groups, 1):
         print(f"  {i}. Name: '{group['name']}', ID: {group['id']}")
 
-def add_group(name, group_id):
-    """Adds a new group to the configuration."""
+def add_group(name, group_id, city, country):
+    """Adds a new group to the configuration with location."""
     groups = load_groups()
-    # Check if group name or ID already exists
     if any(g['name'] == name for g in groups):
         print(f"Error: A group with the name '{name}' already exists.")
         return
-    if any(g['id'] == group_id for g in groups):
+    if any(g['id'] == int(group_id) for g in groups):
         print(f"Error: A group with the ID '{group_id}' already exists.")
         return
-    
-    groups.append({'name': name, 'id': int(group_id)})
+
+    groups.append({
+        'name': name,
+        'id': int(group_id),
+        'city': city,
+        'country': country
+    })
     save_groups(groups)
     print(f"Successfully added group: '{name}'")
     list_groups()
@@ -62,12 +66,12 @@ def print_help():
     print("\n--- Group Manager for Telegram Bot ---")
     print("Usage: python manager.py [command] [arguments]")
     print("\nCommands:")
-    print("  list                - Shows all current groups.")
-    print("  add <'Name'> <ID>   - Adds a new group. (Note: Use quotes for names with spaces)")
-    print("  remove <'Name'>     - Removes a group by its name.")
+    print("  list                                - Shows all current groups.")
+    print("  add <'Name'> <ID> <City> <Country>  - Adds a new group with location.")
+    print("  remove <'Name'>                     - Removes a group by its name.")
     print("\nExamples:")
     print("  python manager.py list")
-    print("  python manager.py add 'Family Group' -100123456")
+    print("  python manager.py add 'Family Group' -100123456 Cairo Egypt")
     print("  python manager.py remove 'Family Group'")
 
 if __name__ == "__main__":
@@ -77,8 +81,8 @@ if __name__ == "__main__":
         command = sys.argv[1]
         if command == 'list':
             list_groups()
-        elif command == 'add' and len(sys.argv) == 4:
-            add_group(name=sys.argv[2], group_id=sys.argv[3])
+        elif command == 'add' and len(sys.argv) == 6:
+            add_group(name=sys.argv[2], group_id=sys.argv[3], city=sys.argv[4], country=sys.argv[5])
         elif command == 'remove' and len(sys.argv) == 3:
             remove_group(name=sys.argv[2])
         else:
