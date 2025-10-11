@@ -57,7 +57,13 @@ if __name__ == "__main__":
     else:
         config = load_config()
         groups_to_poll = config.get("groups", [])
-        options = config.get("options", [])
+        options = [
+            "صحيت الحمد لله",
+            "رنيت على رقم 1",
+            "رنيت على رقم 2",
+            "رنيت على رقم 3",
+            "رنيت على رقم 4"
+        ]
         if not groups_to_poll:
             logger.warning("No groups found in config.json. Exiting.")
         elif not options:
