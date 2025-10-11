@@ -33,17 +33,15 @@ def get_fajr_time(city, country, for_date=None):
         logger.error(f"Failed to get prayer times for {city}, {country}: {e}")
         return None
 
-def load_groups_from_config():
-    """Loads the list of groups from the config.json file."""
+def load_config():
     try:
         with open('config.json', 'r', encoding='utf-8') as f:
-            return json.load(f).get('groups', [])
+            return json.load(f)
     except (FileNotFoundError, json.JSONDecodeError):
         logger.error("config.json file not found or is empty/invalid.")
-        return []
+        return {"groups": [], "options": []}
 
-async def send_poll_to_group(group):
-    """Sends the poll to a single group object."""
+async def send_poll_to_group(group, options):
     bot = Bot(token=TOKEN)
     today = datetime.date.today()
     arabic_months = {
@@ -51,14 +49,10 @@ async def send_poll_to_group(group):
         7: "يوليو", 8: "أغسطس", 9: "سبتمبر", 10: "أكتوبر", 11: "نوفمبر", 12: "ديسمبر"
     }
     date_str = f"{today.day} {arabic_months.get(today.month, '')} {today.year}"
-    base_question = "صحيت؟"
+    city = group.get('city', '')
+    country = group.get('country', '')
+    base_question = f"صحيت؟ ({city}, {country})"
     question = f"({date_str}) - {base_question}"
-    options = [
-        "صحيت الحمد لله",
-        "رنيت على رقم 1",
-        "رنيت على رقم 2",
-        "رنيت على رقم 3"
-    ]
     chat_id = group.get('id')
     group_name = group.get('name', 'Unknown Group')
     if not chat_id:
@@ -90,11 +84,14 @@ if __name__ == "__main__":
     if not TOKEN:
         logger.error("TELEGRAM_TOKEN not found in .env file.")
     else:
-        groups_to_poll = load_groups_from_config()
+        config = load_config()
+        groups_to_poll = config.get("groups", [])
+        options = config.get("options", [])
         if not groups_to_poll:
             logger.warning("No groups found in config.json. Exiting.")
+        elif not options:
+            logger.warning("No poll options found in config.json. Exiting.")
         else:
-            tasks = []
             for group in groups_to_poll:
                 city = group.get('city')
                 country = group.get('country')
@@ -111,7 +108,7 @@ if __name__ == "__main__":
                         continue
                     logger.info(f"Will send poll to '{group['name']}' at {poll_time.strftime('%Y-%m-%d %H:%M')} ({city}, {country})")
                     time.sleep(wait_seconds)
-                    asyncio.run(send_poll_to_group(group))
+                    asyncio.run(send_poll_to_group(group, options))
                 else:
                     logger.error(f"Could not get Fajr time for {group['name']} ({city}, {country})")
     logger.info("Script finished.")

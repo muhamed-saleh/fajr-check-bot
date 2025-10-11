@@ -15,15 +15,15 @@ logging.basicConfig(
 )
 logger = logging.getLogger(__name__)
 
-def load_groups_from_config():
+def load_config():
     try:
         with open('config.json', 'r', encoding='utf-8') as f:
-            return json.load(f).get('groups', [])
+            return json.load(f)
     except (FileNotFoundError, json.JSONDecodeError):
         logger.error("config.json file not found or is empty/invalid.")
-        return []
+        return {"groups": [], "options": []}
 
-async def send_poll_to_group(group):
+async def send_poll_to_group(group, options):
     bot = Bot(token=TOKEN)
     today = datetime.date.today()
     arabic_months = {
@@ -35,12 +35,6 @@ async def send_poll_to_group(group):
     country = group.get('country', '')
     base_question = f"صحيت؟ ({city}, {country})"
     question = f"({date_str}) - {base_question}"
-    options = [
-        "صحيت الحمد لله",
-        "رنيت على رقم 1",
-        "رنيت على رقم 2",
-        "رنيت على رقم 3"
-    ]
     chat_id = group.get('id')
     group_name = group.get('name', 'Unknown Group')
     if not chat_id:
@@ -61,10 +55,14 @@ if __name__ == "__main__":
     if not TOKEN:
         logger.error("TELEGRAM_TOKEN not found in .env file.")
     else:
-        groups_to_poll = load_groups_from_config()
+        config = load_config()
+        groups_to_poll = config.get("groups", [])
+        options = config.get("options", [])
         if not groups_to_poll:
             logger.warning("No groups found in config.json. Exiting.")
+        elif not options:
+            logger.warning("No poll options found in config.json. Exiting.")
         else:
             for group in groups_to_poll:
-                asyncio.run(send_poll_to_group(group))
+                asyncio.run(send_poll_to_group(group, options))
     logger.info("Script finished.")
