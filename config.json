@@ -1,0 +1,18 @@
+{
+  "groups": [
+    {
+      "name": "صحي النوم 1",
+      "id": -1002934141392,
+      "city" : "Mansoura",
+      "country": "Egypt"
+    },
+
+    {
+      "name":"عمرو عبد الحافظ",
+      "id": 571596262,
+      "city": "Al-Kharj.",
+      "country": "Saudi Arabia"
+    }
+    
+  ]
+}
