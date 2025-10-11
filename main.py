@@ -99,8 +99,8 @@ if __name__ == "__main__":
             logger.warning("No poll options found in config.json. Exiting.")
         else:
             for group in groups_to_poll:
-                city = group.get('city')
-                country = group.get('country')
+                city = group.get('city', '')
+                country = group.get('country', '')
                 tz = get_timezone_for_country(country)
                 now = datetime.datetime.now(tz)
                 fajr_time = get_fajr_time(city=city, country=country, for_date=now.date())
@@ -110,9 +110,20 @@ if __name__ == "__main__":
                     poll_time = fajr_datetime - datetime.timedelta(minutes=5)
                     wait_seconds = (poll_time - now).total_seconds()
                     if wait_seconds < 0:
-                        logger.info(f"Poll time for today has passed for {group['name']}. Skipping.")
-                        continue
-                    logger.info(f"Will send poll to '{group['name']}' at {poll_time.strftime('%Y-%m-%d %H:%M')} ({city}, {country})")
+                        # Today's poll time has passed, schedule for tomorrow
+                        tomorrow = now.date() + datetime.timedelta(days=1)
+                        fajr_time_tomorrow = get_fajr_time(city=city, country=country, for_date=tomorrow)
+                        if fajr_time_tomorrow:
+                            fajr_hour, fajr_minute = map(int, fajr_time_tomorrow.split(':'))
+                            fajr_datetime = datetime.datetime.combine(tomorrow, datetime.time(fajr_hour, fajr_minute, tzinfo=tz))
+                            poll_time = fajr_datetime - datetime.timedelta(minutes=5)
+                            wait_seconds = (poll_time - now).total_seconds()
+                            logger.info(f"Today's poll time has passed for {group['name']}. Will send poll tomorrow at {poll_time.strftime('%Y-%m-%d %H:%M')} ({city}, {country})")
+                        else:
+                            logger.error(f"Could not get tomorrow's Fajr time for {group['name']} ({city}, {country})")
+                            continue
+                    else:
+                        logger.info(f"Will send poll to '{group['name']}' at {poll_time.strftime('%Y-%m-%d %H:%M')} ({city}, {country})")
                     time.sleep(wait_seconds)
                     asyncio.run(send_poll_to_group(group, options))
                 else:
