@@ -23,7 +23,7 @@ def load_config():
         logger.error("config.json file not found or is empty/invalid.")
         return {"groups": [], "options": []}
 
-async def send_poll_to_group(group, options):
+async def send_poll_to_group(group):
     bot = Bot(token=TOKEN)
     today = datetime.date.today()
     arabic_months = {
@@ -33,22 +33,49 @@ async def send_poll_to_group(group, options):
     date_str = f"{today.day} {arabic_months.get(today.month, '')} {today.year}"
     city = group.get('city', '')
     country = group.get('country', '')
-    base_question = f"صحيت؟ ({city}, {country})"
-    question = f"({date_str}) - {base_question}"
     chat_id = group.get('id')
     group_name = group.get('name', 'Unknown Group')
     if not chat_id:
         return
+
+    # First poll: Did you wake up?
+    question1 = f"({date_str}) - صحيت؟ ({city}, {country})"
+    options1 = ["صحيت وللا لسا", "لسا مصحيتش"]
     try:
-        logger.info(f"Sending poll to '{group_name}' (ID: {chat_id})")
+        logger.info(f"Sending wake-up poll to '{group_name}' (ID: {chat_id})")
         await bot.send_poll(
-            chat_id=chat_id, question=question, options=options,
-            is_anonymous=False, allows_multiple_answers=True
+            chat_id=chat_id,
+            question=question1,
+            options=options1,
+            is_anonymous=False,
+            allows_multiple_answers=False
         )
-        logger.info(f"Poll sent successfully to '{group_name}'!")
+        logger.info(f"Wake-up poll sent successfully to '{group_name}'!")
         await asyncio.sleep(1)
     except Exception as e:
-        logger.error(f"Failed to send poll to '{group_name}'. Error: {e}")
+        logger.error(f"Failed to send wake-up poll to '{group_name}'. Error: {e}")
+
+    # Second poll: Who did you ring?
+    question2 = f"({date_str}) - من رنيت عليه؟ ({city}, {country})"
+    options2 = [
+        "رنيت على رقم 1",
+        "رنيت على رقم 2",
+        "رنيت على رقم 3",
+        "رنيت على رقم 4"
+    ]
+    try:
+        logger.info(f"Sending ringing poll to '{group_name}' (ID: {chat_id})")
+        await bot.send_poll(
+            chat_id=chat_id,
+            question=question2,
+            options=options2,
+            is_anonymous=False,
+            allows_multiple_answers=True
+        )
+        logger.info(f"Ringing poll sent successfully to '{group_name}'!")
+        await asyncio.sleep(1)
+    except Exception as e:
+        logger.error(f"Failed to send ringing poll to '{group_name}'. Error: {e}")
 
 if __name__ == "__main__":
     logger.info("Instant poll script started.")
@@ -57,18 +84,9 @@ if __name__ == "__main__":
     else:
         config = load_config()
         groups_to_poll = config.get("groups", [])
-        options = [
-            "صحيت الحمد لله",
-            "رنيت على رقم 1",
-            "رنيت على رقم 2",
-            "رنيت على رقم 3",
-            "رنيت على رقم 4"
-        ]
         if not groups_to_poll:
             logger.warning("No groups found in config.json. Exiting.")
-        elif not options:
-            logger.warning("No poll options found in config.json. Exiting.")
         else:
             for group in groups_to_poll:
-                asyncio.run(send_poll_to_group(group, options))
+                asyncio.run(send_poll_to_group(group))
     logger.info("Script finished.")
